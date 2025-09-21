@@ -1,58 +1,125 @@
-import { FC, useRef } from "react";
+import { FC, useMemo, useState } from "react";
 import Country from "../types/Country";
-import DetailedCountryCard from "./DetailedCountryCard";
-import { defaultRender } from "./MainArea";
+import Button from "./ui/button";
+import { Input } from "./ui/input";
+import { Select } from "./ui/select";
 
-type HeaderProp = {
-    countries: Country[],
-    element: JSX.Element,
-    setter: Function
-}
-
-
-const Header: FC<HeaderProp> = (props: HeaderProp): JSX.Element => {
-
-    let inputValue = useRef<string>('')
-    const optionList: JSX.Element[] = props.countries.map(country =>
-        <option key={country.name.common} value={country.name.common}>{country.name.common}</option>
-    )
-
-    
-
-
-
-    return (
-        <div className="navigation-main">
-            <nav className="navbar">
-                <button className="home-btn" onClick={() => defaultRender(props.countries, props.setter)}>Home</button>
-                <button onClick={() => detailedCardRender('Israel', props.countries, props.setter)}>Israel</button>
-                <button onClick={() => detailedCardRender('France', props.countries, props.setter)}>France</button>
-                <button onClick={() => detailedCardRender('United States', props.countries, props.setter)}>USA</button>
-                <button onClick={() => detailedCardRender('Thailand', props.countries, props.setter)}>Thailand</button>
-                <button onClick={() => detailedCardRender('United Kingdom', props.countries, props.setter)}>United Kingdom</button>
-
-            </nav>
-            <div className="search-section">
-                <select defaultValue="1" onChange={(event) => detailedCardRender(event.target.value, props.countries, props.setter)}>
-                    <option value="1" disabled hidden>Choose here</option>
-                    {optionList}
-                </select>
-                <input type="text" onChange={(event) => inputValue.current = event.target.value}/>
-                <button onClick={() => detailedCardRender(inputValue.current, props.countries, props.setter)} >Search</button>
-            </div>
-
-        </div>
-    )
+type HeaderProps = {
+  countries: Country[];
+  onSelectCountry: (name: string) => void;
+  onHome: () => void;
+  searchError?: string | null;
 };
 
-export function detailedCardRender(countryName: string, countriesArr: Country[], setFunction: Function): void {
-    const currentCountry: Country | undefined = countriesArr.find(c => c.name.common == countryName);
-    if (currentCountry == undefined) {
-        setFunction(<h1>Error: Country Not Found</h1>)
+const QUICK_LINKS = ["Israel", "France", "United States", "Thailand", "United Kingdom"];
+
+const Header: FC<HeaderProps> = ({ countries, onSelectCountry, onHome, searchError }): JSX.Element => {
+  const [searchValue, setSearchValue] = useState<string>("");
+  const [selectedOption, setSelectedOption] = useState<string>("");
+
+  const isDisabled = countries.length === 0;
+
+  const sortedCountryNames = useMemo(
+    () => countries.map((country) => country.name.common).sort((a, b) => a.localeCompare(b)),
+    [countries]
+  );
+
+  const handleSubmit = (): void => {
+    const trimmed = searchValue.trim();
+    if (!trimmed) {
+      setSelectedOption("");
+      return;
     }
-    else {
-        setFunction(<DetailedCountryCard countries={countriesArr} country={currentCountry} setter={setFunction} /> )
+
+    const matchedCountry = countries.find(
+      (country) => country.name.common.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (matchedCountry) {
+      setSelectedOption(matchedCountry.name.common);
     }
-}
+
+    onSelectCountry(trimmed);
+  };
+
+  const handleSelectChange = (value: string): void => {
+    setSelectedOption(value);
+    if (value) {
+      onSelectCountry(value);
+    }
+  };
+
+  const handleHomeClick = (): void => {
+    setSearchValue("");
+    setSelectedOption("");
+    onHome();
+  };
+
+  const handleQuickLink = (name: string): void => {
+    setSelectedOption(name);
+    onSelectCountry(name);
+  };
+
+  return (
+    <header className="sc-header">
+      <div className="sc-header__inner">
+        <div className="sc-header__intro">
+          <div>
+            <h1 className="sc-heading">World Explorer</h1>
+            <p className="sc-subheading">Discover quick facts and rich details about countries around the globe.</p>
+          </div>
+          <Button variant="secondary" onClick={handleHomeClick} disabled={isDisabled}>
+            Home
+          </Button>
+        </div>
+        <nav className="sc-header__links" aria-label="Featured countries">
+          {QUICK_LINKS.map((name) => (
+            <Button
+              key={name}
+              variant="ghost"
+              onClick={() => handleQuickLink(name)}
+              disabled={isDisabled}
+            >
+              {name}
+            </Button>
+          ))}
+        </nav>
+        <div className="sc-header__search" role="search">
+          <Select
+            value={selectedOption}
+            onChange={(event) => handleSelectChange(event.target.value)}
+            disabled={isDisabled}
+          >
+            <option value="" disabled hidden>
+              Browse by country
+            </option>
+            {sortedCountryNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <Input
+            placeholder="Search by name"
+            value={searchValue}
+            onChange={(event) => setSearchValue(event.target.value)}
+            disabled={isDisabled}
+            aria-label="Search countries by name"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                handleSubmit();
+              }
+            }}
+          />
+          <Button onClick={handleSubmit} disabled={isDisabled}>
+            Search
+          </Button>
+        </div>
+        {searchError ? <p className="sc-error-message">{searchError}</p> : null}
+      </div>
+    </header>
+  );
+};
 
 export default Header;

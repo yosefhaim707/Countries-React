@@ -1,7 +1,7 @@
 type Flags = {
     png: string;
     svg: string;
-    alt: string;
+    alt?: string;
 };
 
 export default Flags;

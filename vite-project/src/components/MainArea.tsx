@@ -1,45 +1,79 @@
-import { FC, useEffect } from "react"
+import { FC } from "react";
 import Country from "../types/Country";
+import DetailedCountryCard from "./DetailedCountryCard";
 import MiniCountryCard from "./MiniCountryCard";
+import { Card } from "./ui/card";
 
-type MainProps = {
-    elements: JSX.Element,
-    setter: Function,
-    countries: Country[]
-}
+type ViewMode = "list" | "detail";
 
-const MainArea: FC<MainProps> = (props: MainProps): JSX.Element => {
-
-    
-    useEffect(() => {
-        defaultRender(props.countries, props.setter);
-    }, [])
-    return (
-        props.elements
-    )
+type MainAreaProps = {
+  view: ViewMode;
+  countries: Country[];
+  selectedCountry: Country | null;
+  onSelectCountry: (country: Country) => void;
+  onHome: () => void;
+  isLoading: boolean;
+  fetchError?: string | null;
 };
 
-export function defaultRender(countriesArr: Country[], setFunction: Function): void {
-    const countries: Country[] | undefined = countriesArr.slice(0, 5);
-    if (countries == undefined) {
-        setFunction(<h1>Error: Cannot find countries</h1>)
-    }
+const MainArea: FC<MainAreaProps> = ({
+  view,
+  countries,
+  selectedCountry,
+  onSelectCountry,
+  onHome,
+  isLoading,
+  fetchError,
+}) => {
+  if (isLoading) {
+    return (
+      <main className="sc-main">
+        <Card className="sc-loading-card">
+          <div className="sc-loading-indicator" aria-hidden />
+          <p className="sc-loading-text">Loading countries…</p>
+        </Card>
+      </main>
+    );
+  }
 
-    else {
-        const cardArr: JSX.Element[] = [];
-        for (let index = 0; index < countries.length; index++) {
-            const element: Country = countries[index];
-            cardArr.push(<MiniCountryCard countries={countriesArr} country={element} setter={setFunction} />)
-        }
-        setFunction(
-        <>
-            {cardArr}
-        </>)
+  if (fetchError) {
+    return (
+      <main className="sc-main">
+        <Card className="sc-error-card">
+          <h2>We ran into a problem</h2>
+          <p>{fetchError}</p>
+        </Card>
+      </main>
+    );
+  }
 
-
-    }
-}
-
-
+  return (
+    <main className="sc-main">
+      {view === "list" ? (
+        countries.length > 0 ? (
+          <section className="sc-grid" aria-label="Featured countries">
+            {countries.map((country) => (
+              <MiniCountryCard
+                key={country.name.common}
+                country={country}
+                onSelect={() => onSelectCountry(country)}
+              />
+            ))}
+          </section>
+        ) : (
+          <Card className="sc-empty-card">
+            <p>No countries available yet. Try again in a moment.</p>
+          </Card>
+        )
+      ) : selectedCountry ? (
+        <DetailedCountryCard country={selectedCountry} onHome={onHome} />
+      ) : (
+        <Card className="sc-empty-card">
+          <p>Select a country to view its details.</p>
+        </Card>
+      )}
+    </main>
+  );
+};
 
 export default MainArea;
